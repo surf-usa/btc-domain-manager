@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0E0F12" />
+<title>btc Domain Manager</title>
+<meta name="description" content="Manage your .btc names on Ethereum (BNS). Open in MetaMask or any Web3 browser." />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230E0F12'/><text x='32' y='42' font-family='ui-sans-serif,system-ui' font-size='28' font-weight='700' text-anchor='middle' fill='%23F7931A'>btc</text></svg>" />
+<style>
+  :root{
+    --bg:#0E0F12; --surface:#16181D; --raised:#1F2127;
+    --border:#26282E; --text:#F2F2EE; --muted:#9296A0;
+    --accent:#F7931A; --accent-soft:#FFD7A8;
+    --success:#16A34A; --warning:#D97706; --danger:#DC2626; --info:#2563EB;
+    --r-sm:6px; --r-md:10px; --r-lg:16px; --r-pill:999px;
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#FAFAF7; --surface:#FFFFFF; --raised:#F2F2EE;
+      --border:#E5E5DF; --text:#0E0F12; --muted:#6B6B68;
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  body{padding:max(env(safe-area-inset-top),16px) 16px max(env(safe-area-inset-bottom),16px);max-width:680px;margin:0 auto;min-height:100dvh;line-height:1.45}
+  h1{font-size:28px;font-weight:700;letter-spacing:-.5px;margin-bottom:8px}
+  h2{font-size:18px;font-weight:600;margin-bottom:8px;letter-spacing:-.2px}
+  .muted{color:var(--muted)}
+  .micro{font-size:11px;font-weight:500;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  .small{font-size:13px}
+  .accent{color:var(--accent)}
+  button,input,textarea{font:inherit;color:inherit}
+  input,textarea{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);padding:12px;width:100%}
+  input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  textarea{min-height:60px;resize:vertical}
+  .row{display:flex;align-items:center;gap:12px}
+  .col{display:flex;flex-direction:column}
+  .stretch{flex:1}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;margin-bottom:12px}
+  .raised{background:var(--raised)}
+  .btn{appearance:none;border:none;cursor:pointer;padding:12px 16px;border-radius:var(--r-md);font-weight:600;font-size:15px;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#D97D0E}
+  .btn-secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+  .btn-danger{background:var(--danger);color:#fff}
+  .btn-block{width:100%}
+  .pill{display:inline-block;padding:3px 10px;border-radius:var(--r-pill);font-size:11px;font-weight:600;letter-spacing:.4px}
+  .pill-success{background:var(--success);color:#fff}
+  .pill-warning{background:var(--warning);color:#fff}
+  .pill-danger{background:var(--danger);color:#fff}
+  .pill-info{background:var(--info);color:#fff}
+  .pill-muted{background:var(--raised);color:var(--muted)}
+  .kv{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:6px 0;align-items:baseline}
+  .kv .label{font-size:13px;color:var(--muted)}
+  .kv .val{word-break:break-all}
+  .field{margin-top:16px}
+  .field-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .field-changed{color:var(--accent);font-weight:600}
+  .domain-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;margin-bottom:12px;cursor:pointer}
+  .domain-card:hover{border-color:var(--accent)}
+  .nav-header{display:flex;justify-content:space-between;align-items:center;padding:8px 0 16px;border-bottom:1px solid var(--border);margin-bottom:16px}
+  .back-link{color:var(--accent);cursor:pointer;font-weight:500}
+  .spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--accent);border-right-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;vertical-align:middle}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .error{color:var(--danger)}
+  .progress{height:4px;background:var(--raised);border-radius:2px;overflow:hidden;margin-top:8px}
+  .progress-bar{height:100%;background:var(--accent);transition:width .3s ease}
+  .editable-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+  .editable-row:last-child{border-bottom:none}
+  .editable-row .row-content{flex:1;min-width:0}
+  .editable-row .edit-hint{color:var(--muted);font-size:13px;padding-left:8px;flex-shrink:0}
+  .editable-row.editable{cursor:pointer}
+  .editable-row.editable:hover .edit-hint{color:var(--accent)}
+  .hero{padding:20px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--border);margin-bottom:16px}
+  .hero h1 .domain-name{color:var(--text)}
+  .empty-state{text-align:center;padding:40px 20px;color:var(--muted)}
+  details summary{cursor:pointer;font-size:13px;color:var(--muted);padding:4px 0}
+  details summary:hover{color:var(--text)}
+  pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:var(--raised);padding:12px;border-radius:var(--r-md);overflow-x:auto;white-space:pre-wrap;word-break:break-all}
+</style>
+</head>
+<body>
+<div id="app"><div style="text-align:center;padding:40px"><span class="spinner"></span><div class="small muted" style="margin-top:12px">Loading…</div></div></div>
+
+<script type="module">
+//===============================================================
+// btc Domain Manager — single-file PWA
+//
+// Loads ethers + content-hash from CDN; everything else inline.
+// Detects window.ethereum (MetaMask / Rainbow / Trust / Coinbase
+// Wallet etc.) for in-place signing. Falls back to read-only mode
+// when no injected wallet is available.
+//===============================================================
+
+import { ethers } from 'https://esm.sh/ethers@6.13.4';
+import contentHashMod from 'https://esm.sh/content-hash@2.5.2';
+const contentHash = contentHashMod.default ?? contentHashMod;
+
+//===== Verified BNS contract suite (Ethereum mainnet) =====
+const BNS = {
+  baseRegistrar:       '0x457efd33def0bff2dfe33089d385898d919d3a10',
+  registry:            '0x799f64ec92e82cc1ec504b53dd79b3e2ea92396b',
+  defaultResolver:     '0xbbb50544abb041ec04b1b0de68eac6aad3787e56',
+  registrarController: '0x7d311ccb3b4f5006a1215418bfc45961fc5609e4',
+};
+const CHAIN_ID = 1n;
+const FALLBACK_RPC = 'https://ethereum-rpc.publicnode.com';
+
+const BASE_REGISTRAR_ABI = [
+  'function ownerOf(uint256 tokenId) view returns (address)',
+  'function balanceOf(address owner) view returns (uint256)',
+  'function nameExpires(uint256 id) view returns (uint256)',
+  'function safeTransferFrom(address from, address to, uint256 tokenId)',
+];
+const REGISTRY_ABI = [
+  'function owner(bytes32 node) view returns (address)',
+  'function resolver(bytes32 node) view returns (address)',
+];
+const RESOLVER_ABI = [
+  'function addr(bytes32 node) view returns (address)',
+  'function setAddr(bytes32 node, address a)',
+  'function contenthash(bytes32 node) view returns (bytes)',
+  'function setContenthash(bytes32 node, bytes hash)',
+  'function text(bytes32 node, string key) view returns (string)',
+  'function setText(bytes32 node, string key, string value)',
+  'function multicall(bytes[] data) returns (bytes[])',
+];
+const CONTROLLER_ABI = [
+  'function rentPrice(string name, uint256 duration) view returns (uint256)',
+  'function renew(string name, uint256 duration) payable',
+];
+const COMMON_TEXT_KEYS = [
+  'name','url','email','description','avatar',
+  'com.twitter','com.github','com.discord','org.telegram',
+  'notice','keywords',
+];
+
+//===== Hashing =====
+const labelhash = (label) => ethers.keccak256(ethers.toUtf8Bytes(label));
+const namehash  = (fqdn)  => ethers.namehash(fqdn);
+const tokenIdFor = (label) => BigInt(labelhash(label));
+
+const isZero = (a) => !a || a.toLowerCase() === ethers.ZeroAddress.toLowerCase();
+const shortAddr = (a) => !a ? '—' : (a.slice(0,6) + '…' + a.slice(-4));
+const fmtDate = (unix) => unix ? new Date(unix*1000).toISOString().slice(0,19).replace('T',' ') : '—';
+
+//===== Content hash encode/decode =====
+function encodeCH(input) {
+  const t = (input ?? '').trim();
+  if (!t) return '0x';
+  if (/^0x[0-9a-fA-F]*$/.test(t)) return t;
+  const lower = t.toLowerCase();
+  const codecs = {
+    'ipfs://':'ipfs', 'ipns://':'ipns', 'bzz://':'swarm',
+    'onion3://':'onion3', 'onion://':'onion',
+  };
+  for (const [pfx, codec] of Object.entries(codecs)) {
+    if (lower.startsWith(pfx)) return '0x' + contentHash.encode(codec, t.slice(pfx.length));
+  }
+  if (/^Qm[1-9A-HJ-NP-Za-km-z]{44}$/.test(t) || /^bafy[a-z0-9]{50,}$/.test(t)) {
+    return '0x' + contentHash.encode('ipfs', t);
+  }
+  throw new Error('Unrecognized content hash. Use ipfs://Qm…, ipns://k…, a bare CID, or 0x hex.');
+}
+function decodeCH(hex) {
+  if (!hex || hex === '0x' || hex.length < 6) return null;
+  try {
+    const stripped = hex.startsWith('0x') ? hex.slice(2) : hex;
+    const codec = contentHash.getCodec(stripped);
+    const value = contentHash.decode(stripped);
+    const pfx = ({'ipfs-ns':'ipfs://','ipns-ns':'ipns://','swarm-ns':'bzz://','onion':'onion://','onion3':'onion3://'})[codec] ?? '';
+    return { codec, uri: pfx + value, value };
+  } catch { return null; }
+}
+
+//===== Provider state =====
+const state = {
+  readProvider: new ethers.JsonRpcProvider(FALLBACK_RPC, 1, { staticNetwork: true }),
+  browserProvider: null,        // ethers BrowserProvider — when wallet connected
+  signer: null,                 // ethers Signer
+  connectedAddr: null,          // 0x lower
+  chainId: null,                // bigint
+  injected: typeof window !== 'undefined' ? window.ethereum : null,
+  wallet: null,                 // the chosen wallet provider (window.ethereum or multi-provider entry)
+  walletName: '',               // pretty name
+  // current view
+  viewAddr: null,
+  domains: [],                  // current portfolio
+  discoveryProgress: null,      // {phase, msg, fraction, labelsSoFar}
+  // tx
+  txState: null,                // {status, hash, error, label}
+};
+
+//===== Detect injected wallet =====
+function detectWallet() {
+  const eth = state.injected;
+  if (!eth) return { found:false };
+  // EIP-6963 multi-provider (use the first one); MM Mobile usually has eth.isMetaMask
+  let name = 'Wallet';
+  if (eth.isMetaMask)      name = 'MetaMask';
+  else if (eth.isCoinbaseWallet) name = 'Coinbase Wallet';
+  else if (eth.isTrust)    name = 'Trust';
+  else if (eth.isRainbow)  name = 'Rainbow';
+  return { found:true, eth, name };
+}
+
+async function connectWallet() {
+  const det = detectWallet();
+  if (!det.found) throw new Error('No injected wallet detected. Open this page inside MetaMask, Rainbow, Trust, or Coinbase Wallet — or use a desktop browser with a wallet extension.');
+  state.wallet = det.eth;
+  state.walletName = det.name;
+  const accounts = await det.eth.request({ method:'eth_requestAccounts' });
+  state.browserProvider = new ethers.BrowserProvider(det.eth, 1);
+  state.signer = await state.browserProvider.getSigner();
+  state.connectedAddr = (accounts[0] ?? '').toLowerCase();
+  // chainId
+  const cid = await det.eth.request({ method:'eth_chainId' });
+  state.chainId = BigInt(cid);
+  // listen for changes
+  det.eth.on?.('accountsChanged', (accs) => {
+    state.connectedAddr = (accs[0] ?? '').toLowerCase();
+    render();
+  });
+  det.eth.on?.('chainChanged', (c) => {
+    state.chainId = BigInt(c);
+    render();
+  });
+}
+
+async function ensureMainnet() {
+  if (!state.wallet) return;
+  if (state.chainId === 1n) return;
+  try {
+    await state.wallet.request({
+      method: 'wallet_switchEthereumChain',
+      params: [{ chainId: '0x1' }],
+    });
+  } catch (e) {
+    throw new Error('Switch your wallet to Ethereum mainnet, then try again.');
+  }
+}
+
+//===== Read single domain =====
+async function readDomain(label) {
+  const fqdn = label + '.btc';
+  const tokenId = tokenIdFor(label);
+  const node = namehash(fqdn);
+  const base = new ethers.Contract(BNS.baseRegistrar, BASE_REGISTRAR_ABI, state.readProvider);
+  const reg  = new ethers.Contract(BNS.registry,      REGISTRY_ABI,      state.readProvider);
+  const [nftOwner, expires, regOwner, resolver] = await Promise.all([
+    base.ownerOf(tokenId).catch(() => null),
+    base.nameExpires(tokenId).catch(() => 0n),
+    reg.owner(node).catch(() => null),
+    reg.resolver(node).catch(() => null),
+  ]);
+  let addr = null, ch = null, textRecords = {};
+  if (resolver && !isZero(resolver)) {
+    const res = new ethers.Contract(resolver, RESOLVER_ABI, state.readProvider);
+    const [a, c, ...ts] = await Promise.all([
+      res.addr(node).catch(() => null),
+      res.contenthash(node).catch(() => null),
+      ...COMMON_TEXT_KEYS.map(k => res.text(node, k).catch(() => '')),
+    ]);
+    addr = a && !isZero(a) ? a : null;
+    ch   = c && c !== '0x' ? c : null;
+    COMMON_TEXT_KEYS.forEach((k, i) => { if (ts[i]) textRecords[k] = ts[i]; });
+  }
+  const expiresUnix = Number(expires);
+  return {
+    name: fqdn, label,
+    tokenId: '0x' + tokenId.toString(16).padStart(64,'0'),
+    namehash: node,
+    nftOwner: nftOwner && !isZero(nftOwner) ? nftOwner.toLowerCase() : null,
+    registryOwner: regOwner && !isZero(regOwner) ? regOwner.toLowerCase() : null,
+    resolver: resolver && !isZero(resolver) ? resolver.toLowerCase() : null,
+    addr, contenthash: ch, textRecords,
+    expiresUnix,
+    expiresIso: expiresUnix ? fmtDate(expiresUnix) : null,
+    daysUntilExpiry: expiresUnix ? Math.round((expiresUnix*1000 - Date.now())/86_400_000 * 10)/10 : null,
+  };
+}
+
+//===== Auto-discovery (Transfer events) =====
+const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+const ZERO_TOPIC = '0x' + '0'.repeat(64);
+const CHUNK = 9_000;
+const MAX_EMPTY = 8;
+const MAX_BLOCKS_BACK = 5_000_000;
+const REGISTER_SELECTOR = '0xf7a16963';
+
+const addrTopic = (a) => '0x' + a.toLowerCase().replace('0x','').padStart(64,'0');
+
+async function discoverNames(wallet, onProgress) {
+  const provider = state.readProvider;
+  const latest = await provider.getBlockNumber();
+  const minBlock = Math.max(0, latest - MAX_BLOCKS_BACK);
+
+  // Phase 1 — scan Transfer events to wallet
+  const tokenIds = new Set();
+  const transferLogs = [];
+  let cursor = latest, empty = 0, chunks = 0;
+  const expectedChunks = Math.ceil(MAX_BLOCKS_BACK / CHUNK);
+  while (cursor > minBlock) {
+    const from = Math.max(minBlock, cursor - CHUNK + 1);
+    chunks++;
+    try {
+      const logs = await provider.send('eth_getLogs', [{
+        address: BNS.baseRegistrar,
+        topics: [TRANSFER_TOPIC, null, addrTopic(wallet)],
+        fromBlock: '0x' + from.toString(16),
+        toBlock:   '0x' + cursor.toString(16),
+      }]);
+      for (const l of logs) {
+        transferLogs.push(l);
+        if (l.topics[3]) tokenIds.add(l.topics[3]);
+      }
+      if (logs.length > 0) empty = 0; else empty++;
+    } catch { /* skip */ }
+    onProgress?.({
+      phase: 'scanning_transfers',
+      fraction: Math.min(0.5, chunks/expectedChunks * 0.5),
+      msg: `Scanned ${chunks} chunks · ${tokenIds.size} tokens found`,
+    });
+    if (empty >= MAX_EMPTY && tokenIds.size > 0) break;
+    if (from <= minBlock) break;
+    cursor = from - 1;
+  }
+
+  // Phase 2 — filter to currently-owned
+  onProgress?.({ phase:'verifying_ownership', fraction:0.55, msg:`Verifying ownership of ${tokenIds.size} tokens…` });
+  const base = new ethers.Contract(BNS.baseRegistrar, BASE_REGISTRAR_ABI, provider);
+  const ownedTokenIds = [];
+  for (const tid of tokenIds) {
+    try {
+      const own = await base.ownerOf(BigInt(tid));
+      if (own && own.toLowerCase() === wallet.toLowerCase()) ownedTokenIds.push(tid);
+    } catch { /* skip */ }
+  }
+
+  // Phase 3 — resolve names from mint txs
+  onProgress?.({ phase:'resolving_names', fraction:0.7, msg:`Resolving ${ownedTokenIds.length} names…` });
+  const labels = [];
+  const controllerIface = new ethers.Interface(['function registerWithConfig(string name, address owner, uint256 duration, bytes32 secret, address resolver, address addr)']);
+  for (let i = 0; i < ownedTokenIds.length; i++) {
+    const tid = ownedTokenIds[i];
+    let mintHash = transferLogs.find(l => l.topics[1] === ZERO_TOPIC && l.topics[3] === tid)?.transactionHash;
+    if (!mintHash) {
+      // focused scan
+      let c = latest;
+      while (c > minBlock) {
+        const f = Math.max(minBlock, c - CHUNK + 1);
+        try {
+          const ls = await provider.send('eth_getLogs', [{
+            address: BNS.baseRegistrar,
+            topics: [TRANSFER_TOPIC, ZERO_TOPIC, null, tid],
+            fromBlock: '0x' + f.toString(16),
+            toBlock:   '0x' + c.toString(16),
+          }]);
+          if (ls.length) { mintHash = ls[0].transactionHash; break; }
+        } catch {}
+        if (f <= minBlock) break;
+        c = f - 1;
+      }
+    }
+    let label = null;
+    if (mintHash) {
+      try {
+        const tx = await provider.getTransaction(mintHash);
+        if (tx?.data?.startsWith(REGISTER_SELECTOR)) {
+          const parsed = controllerIface.parseTransaction({ data: tx.data });
+          if (parsed?.name === 'registerWithConfig') label = parsed.args[0];
+        }
+      } catch {}
+    }
+    if (label) labels.push(label);
+    onProgress?.({
+      phase: 'resolving_names',
+      fraction: 0.7 + Math.min(0.3, 0.3*(i+1)/Math.max(1, ownedTokenIds.length)),
+      msg: `Resolved ${labels.length}/${ownedTokenIds.length}…`,
+      labelsSoFar: [...labels],
+    });
+  }
+  labels.sort();
+  onProgress?.({ phase:'done', fraction:1, msg:`Found ${labels.length} name${labels.length===1?'':'s'}.`, labelsSoFar: labels });
+  return labels;
+}
+
+//===== Resolve recipient (0x | .eth | .btc | bare label) =====
+async function resolveRecipient(input) {
+  const t = input.trim();
+  if (!t) throw new Error('Enter a recipient.');
+  if (ethers.isAddress(t)) {
+    const code = await state.readProvider.getCode(t).catch(() => '0x');
+    return { address: t.toLowerCase(), source:'address', isContract: code !== '0x' && code !== '0x0' };
+  }
+  if (t.toLowerCase().endsWith('.eth')) {
+    const r = await state.readProvider.resolveName(t.toLowerCase());
+    if (!r) throw new Error(t + ' has no ENS addr record.');
+    return { address: r.toLowerCase(), source:'ens', isContract:false };
+  }
+  const fqdn = t.toLowerCase().endsWith('.btc') ? t.toLowerCase() : t.toLowerCase() + '.btc';
+  const node = namehash(fqdn);
+  const reg = new ethers.Contract(BNS.registry, REGISTRY_ABI, state.readProvider);
+  const resolver = await reg.resolver(node).catch(() => null);
+  if (!resolver || isZero(resolver)) throw new Error(fqdn + ' has no resolver.');
+  const res = new ethers.Contract(resolver, RESOLVER_ABI, state.readProvider);
+  const addr = await res.addr(node).catch(() => null);
+  if (!addr || isZero(addr)) throw new Error(fqdn + ' has no addr record.');
+  return { address: addr.toLowerCase(), source:'btc', isContract:false };
+}
+
+//===== Tx runner =====
+async function runTx({ label, build, value = 0n, onSuccess }) {
+  if (!state.signer) throw new Error('Connect a wallet first.');
+  state.txState = { status:'building', label, hash:null, error:null };
+  render();
+  try {
+    await ensureMainnet();
+    let req = await build(state.signer);
+    if (value) req.value = value;
+    // pre-estimate via read provider (faster + reveals reverts before opening wallet UI)
+    const [estimate, feeData] = await Promise.all([
+      state.readProvider.estimateGas({ ...req, from: state.connectedAddr }),
+      state.readProvider.getFeeData(),
+    ]);
+    req.gasLimit = (estimate * 120n) / 100n;
+    if (feeData.maxFeePerGas && feeData.maxPriorityFeePerGas) {
+      req.maxFeePerGas = feeData.maxFeePerGas;
+      req.maxPriorityFeePerGas = feeData.maxPriorityFeePerGas;
+      delete req.gasPrice;
+    }
+    state.txState = { status:'signing', label, hash:null, error:null };
+    render();
+    const tx = await state.signer.sendTransaction(req);
+    state.txState = { status:'pending', label, hash:tx.hash, error:null };
+    render();
+    const receipt = await tx.wait(1);
+    if (!receipt || receipt.status === 0) {
+      throw new Error('Transaction reverted on-chain');
+    }
+    state.txState = { status:'confirmed', label, hash:tx.hash, error:null, blockNumber: receipt.blockNumber, feeWei: receipt.fee ?? null };
+    render();
+    if (onSuccess) try { await onSuccess(); } catch {}
+  } catch (e) {
+    const msg = e?.shortMessage ?? e?.reason ?? e?.message ?? String(e);
+    const isReject = /reject|denied|user cancel/i.test(msg) || e?.code === 4001 || e?.code === 'ACTION_REJECTED';
+    state.txState = { status:'failed', label, hash: state.txState?.hash ?? null, error: isReject ? 'Signing rejected in wallet' : msg };
+    render();
+  }
+}
+
+//===============================================================
+// Routing — hash-based
+//===============================================================
+function currentRoute() {
+  const h = location.hash.replace(/^#/, '') || '/';
+  if (h === '/') return { name:'entry' };
+  const portfolioMatch = h.match(/^\/portfolio\/(0x[a-fA-F0-9]{40})$/);
+  if (portfolioMatch) return { name:'portfolio', wallet: portfolioMatch[1].toLowerCase() };
+  const detailMatch = h.match(/^\/d\/([a-z0-9-]+)$/);
+  if (detailMatch) return { name:'detail', label: detailMatch[1] };
+  const editMatch = h.match(/^\/edit\/([a-z0-9-]+)$/);
+  if (editMatch) return { name:'editAll', label: editMatch[1] };
+  const transferMatch = h.match(/^\/transfer\/([a-z0-9-]+)$/);
+  if (transferMatch) return { name:'transfer', label: transferMatch[1] };
+  const renewMatch = h.match(/^\/renew\/([a-z0-9-]+)$/);
+  if (renewMatch) return { name:'renew', label: renewMatch[1] };
+  return { name:'entry' };
+}
+const go = (path) => { location.hash = '#' + path; };
+window.addEventListener('hashchange', render);
+
+//===============================================================
+// View helpers
+//===============================================================
+const h = (tag, attrs = {}, ...children) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class' || k === 'className') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (v === true) el.setAttribute(k, '');
+    else if (v === false || v == null) continue;
+    else el.setAttribute(k, String(v));
+  }
+  for (const c of children.flat()) {
+    if (c == null || c === false) continue;
+    el.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+};
+
+function expiryBadge(days) {
+  if (days == null) return h('span', { class:'pill pill-muted' }, 'NO EXPIRY');
+  if (days < 7)    return h('span', { class:'pill pill-danger' }, Math.max(0, Math.round(days)) + 'D LEFT');
+  if (days < 30)   return h('span', { class:'pill pill-warning' }, Math.round(days) + 'D LEFT');
+  if (days < 180)  return h('span', { class:'pill pill-info' }, Math.round(days) + 'D LEFT');
+  return h('span', { class:'pill pill-muted' }, Math.round(days) + 'D LEFT');
+}
+
+function statusBanner() {
+  const wallet = detectWallet();
+  const wrap = (label, color, btn) => h('div', { class:'card', style:`border-color:${color};display:flex;align-items:center;gap:12px` },
+    h('div', { class:'stretch' },
+      h('div', { class:'micro' }, label),
+      state.connectedAddr ? h('div', { class:'mono' }, shortAddr(state.connectedAddr)) : null,
+      state.chainId && state.chainId !== 1n ? h('div', { class:'small', style:`color:${color};margin-top:4px` }, 'Wallet is on chain ' + state.chainId + '. Switch to Ethereum mainnet.') : null,
+    ),
+    btn,
+  );
+  if (!wallet.found) {
+    return wrap('NO WALLET DETECTED', 'var(--warning)', null);
+  }
+  if (!state.connectedAddr) {
+    return wrap('READ-ONLY MODE', 'var(--muted)',
+      h('button', { class:'btn btn-primary', onclick: async () => { try { await connectWallet(); render(); } catch (e) { alert(e.message || e); } } }, 'Connect ' + wallet.name)
+    );
+  }
+  return wrap(state.chainId === 1n ? ('CONNECTED · ' + state.walletName.toUpperCase()) : 'WRONG NETWORK', state.chainId === 1n ? 'var(--success)' : 'var(--warning)',
+    h('button', { class:'btn btn-secondary', onclick: () => {
+      state.signer = null; state.browserProvider = null; state.connectedAddr = null; state.walletName = ''; render();
+    } }, 'Disconnect')
+  );
+}
+
+//===============================================================
+// Views
+//===============================================================
+function viewEntry() {
+  const cont = h('div');
+  cont.appendChild(h('h1', {},
+    'Manage your ',
+    h('span', { class:'accent' }, '.btc'),
+    ' names'
+  ));
+  cont.appendChild(h('p', { class:'muted', style:'margin-bottom:24px' },
+    'Connect a wallet to sign transfers, set records, and renew. Or enter any address to browse a portfolio read-only.'));
+  cont.appendChild(statusBanner());
+
+  // OR divider
+  cont.appendChild(h('div', { style:'display:flex;align-items:center;gap:12px;margin:16px 0' },
+    h('div', { style:'flex:1;height:1px;background:var(--border)' }),
+    h('span', { class:'micro' }, 'OR'),
+    h('div', { style:'flex:1;height:1px;background:var(--border)' }),
+  ));
+
+  // Address input
+  const input = h('input', { type:'text', autocomplete:'off', autocapitalize:'none', placeholder:'0x… or any ENS / BNS name', value: state.viewAddr ?? state.connectedAddr ?? '0x99e9e4af1dd8627404b4ceabb2dabdeffe1a4d18' });
+  cont.appendChild(h('div', { class:'micro', style:'margin-bottom:4px' }, 'WALLET ADDRESS'));
+  cont.appendChild(input);
+  const err = h('div', { class:'small error', style:'margin-top:8px' });
+  cont.appendChild(err);
+
+  const cta = h('button', { class:'btn btn-primary btn-block', style:'margin-top:16px', onclick: async () => {
+    err.textContent = '';
+    let v = input.value.trim();
+    try {
+      if (!ethers.isAddress(v)) {
+        // try resolve as ENS/BNS
+        cta.textContent = 'Resolving…';
+        const r = await resolveRecipient(v);
+        v = r.address;
+      }
+      go('/portfolio/' + v);
+    } catch (e) {
+      err.textContent = e.message || String(e);
+      cta.textContent = 'View portfolio';
+    }
+  } }, state.connectedAddr ? 'View my portfolio' : 'View portfolio');
+  cont.appendChild(cta);
+
+  cont.appendChild(h('p', { class:'small muted', style:'margin-top:24px' },
+    'Auto-discovery scans Transfer events on the BNS BaseRegistrar to find every .btc name owned by the address. Typically ~5 seconds.'
+  ));
+
+  return cont;
+}
+
+async function viewPortfolio(wallet) {
+  const cont = h('div');
+  cont.appendChild(h('div', { class:'nav-header' },
+    h('span', { class:'back-link', onclick: () => go('/') }, '← Back'),
+    h('span', { class:'mono small' }, shortAddr(wallet)),
+  ));
+
+  cont.appendChild(statusBanner());
+
+  const progressEl = h('div', { class:'card', style:'display:none' });
+  const progressMsg = h('div', { class:'small' });
+  const progressBar = h('div', { class:'progress-bar', style:'width:0%' });
+  progressEl.appendChild(h('div', { class:'micro' }, 'DISCOVERING'));
+  progressEl.appendChild(progressMsg);
+  progressEl.appendChild(h('div', { class:'progress' }, progressBar));
+  cont.appendChild(progressEl);
+
+  const list = h('div');
+  cont.appendChild(list);
+
+  // Kick off discovery + initial header
+  (async () => {
+    progressEl.style.display = 'block';
+    try {
+      const labels = await discoverNames(wallet, (p) => {
+        progressMsg.textContent = p.msg;
+        progressBar.style.width = (p.fraction * 100) + '%';
+        if (p.labelsSoFar?.length) {
+          // could stream cards as they appear, but keep it simple
+        }
+      });
+      progressEl.style.display = 'none';
+
+      if (labels.length === 0) {
+        list.innerHTML = '';
+        list.appendChild(h('div', { class:'empty-state' },
+          h('h2', {}, 'No .btc names found'),
+          h('p', { class:'small' }, `Auto-discovery didn't find any .btc names for ${shortAddr(wallet)}.`)
+        ));
+        return;
+      }
+
+      list.innerHTML = '';
+      list.appendChild(h('div', { class:'micro', style:'margin-bottom:8px' },
+        labels.length + ' NAME' + (labels.length === 1 ? '' : 'S')
+      ));
+
+      // Render placeholder cards, then fill in with data
+      const cards = labels.map(l => {
+        const card = h('div', { class:'domain-card', onclick: () => go('/d/' + l) },
+          h('div', { class:'row' },
+            h('div', { class:'stretch' },
+              h('h2', {}, l, h('span', { class:'accent' }, '.btc')),
+              h('div', { class:'small muted', style:'margin-top:2px' }, 'Loading…'),
+            ),
+          )
+        );
+        list.appendChild(card);
+        return { label: l, el: card };
+      });
+
+      // Fetch each domain's data in parallel (capped concurrency)
+      const domains = await Promise.all(labels.map(l => readDomain(l)));
+      state.domains = domains;
+      // Sort by expiry ascending
+      domains.sort((a, b) => (a.expiresUnix ?? Infinity) - (b.expiresUnix ?? Infinity));
+
+      list.innerHTML = '';
+      list.appendChild(h('div', { class:'micro', style:'margin-bottom:8px' },
+        domains.length + ' NAME' + (domains.length === 1 ? '' : 'S')
+      ));
+      for (const d of domains) {
+        const records = (d.addr ? 1 : 0) + (d.contenthash ? 1 : 0) + Object.keys(d.textRecords).length;
+        list.appendChild(
+          h('div', { class:'domain-card', onclick: () => go('/d/' + d.label) },
+            h('div', { class:'row' },
+              h('div', { class:'stretch' },
+                h('h2', {}, d.label, h('span', { class:'accent' }, '.btc')),
+                h('div', { class:'small muted', style:'margin-top:2px' },
+                  'owner ' + shortAddr(d.nftOwner) + ' · ' + records + ' record' + (records === 1 ? '' : 's')
+                ),
+              ),
+              expiryBadge(d.daysUntilExpiry),
+            )
+          )
+        );
+      }
+    } catch (e) {
+      progressEl.innerHTML = '';
+      progressEl.appendChild(h('div', { class:'micro error' }, 'DISCOVERY ERROR'));
+      progressEl.appendChild(h('div', { class:'small' }, e.message || String(e)));
+    }
+  })();
+
+  return cont;
+}
+
+async function viewDetail(label) {
+  const cont = h('div');
+  cont.appendChild(h('div', { class:'nav-header' },
+    h('span', { class:'back-link', onclick: () => history.back() }, '← Back'),
+    h('span', { class:'mono small' }, label + '.btc'),
+  ));
+  const body = h('div'); cont.appendChild(body);
+  body.appendChild(h('div', { class:'card', style:'text-align:center' }, h('span', { class:'spinner' })));
+
+  try {
+    const d = await readDomain(label);
+
+    const isOwner = state.connectedAddr && state.chainId === 1n && d.nftOwner === state.connectedAddr;
+
+    body.innerHTML = '';
+
+    // Hero
+    body.appendChild(h('div', { class:'hero' },
+      h('h1', {}, h('span', { class:'domain-name' }, d.label), h('span', { class:'accent' }, '.btc')),
+      h('div', { style:'margin-top:8px' }, expiryBadge(d.daysUntilExpiry)),
+      d.expiresIso ? h('div', { class:'small muted', style:'margin-top:8px' }, 'expires ' + d.expiresIso + ' UTC') : null,
+    ));
+
+    // Actions
+    body.appendChild(h('div', { class:'micro', style:'margin:16px 0 8px' }, 'ACTIONS'));
+    if (isOwner) {
+      body.appendChild(h('div', { class:'card', onclick: () => go('/edit/' + label) },
+        h('h2', {}, 'Edit all records'),
+        h('div', { class:'small muted', style:'margin-top:2px' }, 'addr · content hash · text records · one signature')
+      ));
+      body.appendChild(h('div', { class:'card', onclick: () => go('/transfer/' + label) },
+        h('h2', {}, 'Transfer'),
+        h('div', { class:'small muted', style:'margin-top:2px' }, 'Send the NFT to another address')
+      ));
+      body.appendChild(h('div', { class:'card', onclick: () => go('/renew/' + label) },
+        h('h2', {}, 'Renew'),
+        h('div', { class:'small muted', style:'margin-top:2px' }, 'Extend expiry by 1, 2, or 5 years')
+      ));
+      body.appendChild(h('div', { class:'small muted', style:'margin:8px 0 16px' }, 'Or tap any single record row below for a quick one-off edit.'));
+    } else if (!state.connectedAddr) {
+      const wallet = detectWallet();
+      body.appendChild(h('button', { class:'btn btn-primary btn-block', onclick: async () => {
+        try { await connectWallet(); render(); } catch (e) { alert(e.message || e); }
+      } }, wallet.found ? 'Connect ' + wallet.name + ' to manage' : 'No wallet detected — open in MetaMask browser'));
+    } else if (state.chainId !== 1n) {
+      body.appendChild(h('div', { class:'card', style:'border-color:var(--warning)' },
+        h('div', { class:'small', style:'color:var(--warning)' }, 'Switch your wallet to Ethereum mainnet to manage this name.')
+      ));
+    } else {
+      body.appendChild(h('div', { class:'card raised' },
+        h('div', { class:'small muted' }, 'Read-only — this name is owned by a different wallet.'),
+        h('button', { class:'btn btn-secondary', style:'margin-top:8px', onclick: () => go('/renew/' + label) }, 'Renew anyway →')
+      ));
+    }
+
+    // OWNERSHIP
+    body.appendChild(h('div', { class:'micro', style:'margin:16px 0 8px' }, 'OWNERSHIP'));
+    body.appendChild(h('div', { class:'card' },
+      h('div', { class:'kv' }, h('div', { class:'label' }, 'NFT owner'), h('div', { class:'val mono' }, d.nftOwner || '—')),
+      h('div', { class:'kv' }, h('div', { class:'label' }, 'Registry owner'), h('div', { class:'val mono' }, d.registryOwner || '—')),
+    ));
+
+    // RESOLVER
+    body.appendChild(h('div', { class:'micro', style:'margin:16px 0 8px' }, 'RESOLVER'));
+    const resCard = h('div', { class:'card' });
+    resCard.appendChild(h('div', { class:'kv' }, h('div', { class:'label' }, 'Resolver'), h('div', { class:'val mono' }, d.resolver || '—')));
+    const decodedCH = decodeCH(d.contenthash);
+    const chDisplay = decodedCH?.uri ?? d.contenthash ?? '— unset';
+
+    // editable rows when owner
+    const mkRow = (label, value, editable, onEdit) => h('div', { class:'editable-row' + (editable ? ' editable' : ''), onclick: editable ? onEdit : null },
+      h('div', { class:'row-content' },
+        h('div', { class:'micro' }, label),
+        h('div', { class:'mono', style:'margin-top:2px;color:' + (value ? 'var(--text)' : 'var(--muted)') }, value || '— unset')
+      ),
+      editable ? h('span', { class:'edit-hint' }, 'edit ›') : null,
+    );
+
+    resCard.appendChild(mkRow('addr', d.addr, isOwner, () => editSingle(label, 'addr')));
+    resCard.appendChild(mkRow('contenthash', chDisplay === '— unset' ? null : chDisplay, isOwner, () => editSingle(label, 'contenthash')));
+    body.appendChild(resCard);
+
+    // TEXT RECORDS
+    body.appendChild(h('div', { class:'micro', style:'margin:16px 0 8px' }, 'TEXT RECORDS'));
+    const textCard = h('div', { class:'card' });
+    for (const k of COMMON_TEXT_KEYS) {
+      const v = d.textRecords[k] ?? null;
+      textCard.appendChild(mkRow(k, v, isOwner, () => editSingle(label, 'text', k)));
+    }
+    body.appendChild(textCard);
+
+    // IDENTIFIERS
+    body.appendChild(h('div', { class:'micro', style:'margin:16px 0 8px' }, 'IDENTIFIERS'));
+    body.appendChild(h('div', { class:'card' },
+      h('div', { class:'kv' }, h('div', { class:'label' }, 'tokenId'), h('div', { class:'val mono', onclick: () => copyText(d.tokenId, 'tokenId') }, d.tokenId)),
+      h('div', { class:'kv' }, h('div', { class:'label' }, 'namehash'), h('div', { class:'val mono', onclick: () => copyText(d.namehash, 'namehash') }, d.namehash)),
+      h('div', { class:'small muted', style:'margin-top:8px' }, 'Tap a row to copy.'),
+    ));
+
+    // Refresh button
+    body.appendChild(h('button', { class:'btn btn-secondary btn-block', style:'margin-top:16px', onclick: render }, 'Refresh'));
+
+  } catch (e) {
+    body.innerHTML = '';
+    body.appendChild(h('div', { class:'card error' }, e.message || String(e)));
+  }
+
+  return cont;
+}
+
+//===== Inline edit (single field) =====
+function editSingle(label, kind, textKey) {
+  // Build a simple modal-style inline UI swap
+  const cont = h('div');
+  cont.appendChild(h('div', { class:'nav-header' },
+    h('span', { class:'back-link', onclick: () => go('/d/' + label) }, '← Back'),
+    h('span', { class:'mono small' }, kind === 'text' ? ('Edit ' + textKey) : ('Edit ' + kind)),
+  ));
+
+  const node = namehash(label + '.btc');
+  const titleText = kind === 'text' ? ('Edit ' + textKey) : kind === 'addr' ? 'Edit addr' : 'Edit content hash';
+  const placeholder = kind === 'addr' ? '0x… or alice.eth or alice.btc' : kind === 'contenthash' ? 'ipfs://Qm…' : '';
+  const help = kind === 'addr'
+    ? 'Sets the primary ETH address record. Leave empty to clear. ENS/BNS names auto-resolve before signing.'
+    : kind === 'contenthash'
+    ? 'Accepts ipfs://Qm…, ipns://k…, bzz://…, onion://…, a bare CID, or raw 0x hex. Encoded automatically.'
+    : 'Free-form value. Empty saves a deletion.';
+
+  cont.appendChild(h('h1', {}, titleText));
+  cont.appendChild(h('p', { class:'muted', style:'margin-bottom:24px' }, 'on ', h('strong', {}, label), h('span', { class:'accent' }, '.btc')));
+
+  const input = (kind === 'addr')
+    ? h('input', { type:'text', autocomplete:'off', autocapitalize:'none', placeholder })
+    : h('textarea', { autocomplete:'off', autocapitalize:'none', placeholder });
+  const currentEl = h('div', { class:'card raised', style:'display:none' });
+  const errEl = h('div', { class:'small error', style:'margin-top:8px' });
+
+  // Load current value
+  (async () => {
+    const reg = new ethers.Contract(BNS.registry, REGISTRY_ABI, state.readProvider);
+    const resolverAddr = await reg.resolver(node).catch(() => null);
+    if (!resolverAddr || isZero(resolverAddr)) { errEl.textContent = label + '.btc has no resolver.'; return; }
+    const res = new ethers.Contract(resolverAddr, RESOLVER_ABI, state.readProvider);
+    let cur = '';
+    if (kind === 'addr')        { const a = await res.addr(node); cur = isZero(a) ? '' : a; }
+    else if (kind === 'contenthash') { const r = await res.contenthash(node); const d = decodeCH(r); cur = d?.uri ?? (r && r !== '0x' ? r : ''); }
+    else                         { cur = (await res.text(node, textKey)) ?? ''; }
+    input.value = cur;
+    if (cur) { currentEl.style.display = 'block'; currentEl.innerHTML=''; currentEl.appendChild(h('div', { class:'micro' }, 'CURRENT VALUE')); currentEl.appendChild(h('div', { class:'mono' }, cur)); }
+
+    // Save button
+    saveBtn.onclick = async () => {
+      errEl.textContent = '';
+      try {
+        if (!isAuth()) throw new Error('Connect the owning wallet to save.');
+        if (kind === 'addr') {
+          let v = input.value.trim();
+          if (!v) v = ethers.ZeroAddress;
+          else if (!ethers.isAddress(v)) {
+            const r = await resolveRecipient(v);
+            v = r.address;
+          }
+          await runTx({
+            label: 'Set addr on ' + label + '.btc',
+            build: async (signer) => {
+              const rsv = new ethers.Contract(resolverAddr, RESOLVER_ABI, signer);
+              return rsv.setAddr.populateTransaction(node, v);
+            },
+            onSuccess: () => render(),
+          });
+        } else if (kind === 'contenthash') {
+          const encoded = encodeCH(input.value);
+          await runTx({
+            label: 'Set content hash on ' + label + '.btc',
+            build: async (signer) => {
+              const rsv = new ethers.Contract(resolverAddr, RESOLVER_ABI, signer);
+              return rsv.setContenthash.populateTransaction(node, encoded);
+            },
+            onSuccess: () => render(),
+          });
+        } else {
+          await runTx({
+            label: 'Set ' + textKey + ' on ' + label + '.btc',
+            build: async (signer) => {
+              const rsv = new ethers.Contract(resolverAddr, RESOLVER_ABI, signer);
+              return rsv.setText.populateTransaction(node, textKey, input.value);
+            },
+            onSuccess: () => render(),
+          });
+        }
+      } catch (e) {
+        errEl.textContent = e.message || String(e);
+      }
+    };
+  })();
+
+  cont.appendChild(h('div', { class:'micro', style:'margin-bottom:4px' }, kind === 'text' ? ('TEXT RECORD · ' + textKey) : kind.toUpperCase()));
+  cont.appendChild(input);
+  cont.appendChild(h('div', { class:'small muted', style:'margin-top:4px' }, help));
+  cont.appendChild(currentEl);
+  cont.appendChild(errEl);
+
+  const saveBtn = h('button', { class:'btn btn-primary btn-block', style:'margin-top:16px' }, 'Save change');
+  cont.appendChild(saveBtn);
+  cont.appendChild(h('p', { class:'small muted', style:'margin-top:16px;text-align:center' }, 'A wallet prompt will appear. Nothing is broadcast until you sign.'));
+
+  document.getElementById('app').replaceChildren(cont);
+}
+
+const isAuth = () => state.signer && state.chainId === 1n;
+
+//===== Edit-all (multicall) =====
+async function viewEditAll(label) {
+  const cont = h('div');
+  cont.appendChild(h('div', { class:'nav-header' },
+    h('span', { class:'back-link', onclick: () => go('/d/' + label) }, '← Back'),
+    h('span', { class:'mono small' }, 'Edit records · ' + label + '.btc'),
+  ));
+
+  if (!isAuth()) {
+    cont.appendChild(h('div', { class:'card' }, h('p', {}, 'Connect the owning wallet to edit records.')));
+    return cont;
+  }
+
+  const body = h('div'); cont.appendChild(body);
+  body.appendChild(h('div', { class:'card', style:'text-align:center' }, h('span', { class:'spinner' })));
+
+  const node = namehash(label + '.btc');
+  const reg = new ethers.Contract(BNS.registry, REGISTRY_ABI, state.readProvider);
+  const resolverAddr = await reg.resolver(node);
+  if (!resolverAddr || isZero(resolverAddr)) {
+    body.innerHTML = '';
+    body.appendChild(h('div', { class:'card error' }, label + '.btc has no resolver.'));
+    return cont;
+  }
+  const res = new ethers.Contract(resolverAddr, RESOLVER_ABI, state.readProvider);
+
+  const [a, c, ...ts] = await Promise.all([
+    res.addr(node).catch(() => null),
+    res.contenthash(node).catch(() => null),
+    ...COMMON_TEXT_KEYS.map(k => res.text(node, k).catch(() => '')),
+  ]);
+  const current = {
+    addr: a && !isZero(a) ? a : '',
+    contenthash: (() => { const d = decodeCH(c); return d?.uri ?? (c && c !== '0x' ? c : ''); })(),
+    text: {},
+  };
+  COMMON_TEXT_KEYS.forEach((k, i) => current.text[k] = ts[i] ?? '');
+  const draft = JSON.parse(JSON.stringify(current));
+
+  body.innerHTML = '';
+
+  body.appendChild(h('h1', {}, 'Edit records'));
+  body.appendChild(h('p', { class:'muted', style:'margin-bottom:24px' },
+    'on ', h('strong', {}, label), h('span', { class:'accent' }, '.btc'),
+    ' · changes bundled into one signature.'));
+
+  const fieldEl = (key, label, help, mode = 'input') => {
+    const wrap = h('div', { class:'field' });
+    const header = h('div', { class:'field-label' });
+    header.appendChild(h('span', { class:'micro' }, label.toUpperCase()));
+    const changedTag = h('span', { class:'micro field-changed', style:'display:none' }, 'CHANGED');
+    header.appendChild(changedTag);
+    wrap.appendChild(header);
+    const ctrl = mode === 'textarea'
+      ? h('textarea', { autocomplete:'off', autocapitalize:'none' })
+      : h('input', { type:'text', autocomplete:'off', autocapitalize:'none' });
+    const getCur = () => key.startsWith('text:') ? current.text[key.slice(5)] : current[key];
+    const getDr  = () => key.startsWith('text:') ? draft.text[key.slice(5)] : draft[key];
+    const setDr  = (v) => { if (key.startsWith('text:')) draft.text[key.slice(5)] = v; else draft[key] = v; };
+    ctrl.value = getCur() ?? '';
+    ctrl.addEventListener('input', () => {
+      setDr(ctrl.value);
+      const dirty = (getDr() ?? '') !== (getCur() ?? '');
+      changedTag.style.display = dirty ? 'inline-block' : 'none';
+      ctrl.style.borderColor = dirty ? 'var(--accent)' : '';
+      updateSaveBtn();
+    });
+    wrap.appendChild(ctrl);
+    if (help) wrap.appendChild(h('div', { class:'small muted', style:'margin-top:4px' }, help));
+    return wrap;
+  };
+
+  body.appendChild(fieldEl('addr', 'addr', 'ETH address. Accepts 0x…, .eth, or .btc — resolved on save.'));
+  body.appendChild(fieldEl('contenthash', 'content hash', 'ipfs://Qm… / ipns://k… / bafy… / raw 0x. Encoded automatically.', 'textarea'));
+  body.appendChild(h('div', { class:'micro', style:'margin-top:24px' }, 'TEXT RECORDS'));
+  for (const k of COMMON_TEXT_KEYS) body.appendChild(fieldEl('text:' + k, k, null));
+
+  const errEl = h('div', { class:'small error', style:'margin-top:16px' });
+  body.appendChild(errEl);
+
+  const saveBtn = h('button', { class:'btn btn-primary btn-block', style:'margin-top:24px' }, 'No changes');
+  body.appendChild(saveBtn);
+  body.appendChild(h('p', { class:'small muted', style:'margin-top:16px;text-align:center' }, 'Multiple changes are bundled via Resolver.multicall — one wallet signature.'));
+
+  const ifc = new ethers.Interface(RESOLVER_ABI);
+  const computeDirty = () => {
+    const calls = [];
+    if (draft.addr !== current.addr) calls.push({ fn:'setAddr', label:'addr', raw: draft.addr });
+    if (draft.contenthash !== current.contenthash) calls.push({ fn:'setContenthash', label:'contenthash', raw: draft.contenthash });
+    for (const k of COMMON_TEXT_KEYS) {
+      if ((draft.text[k] ?? '') !== (current.text[k] ?? '')) calls.push({ fn:'setText', label:k, raw: draft.text[k] ?? '', key: k });
+    }
+    return calls;
+  };
+  const updateSaveBtn = () => {
+    const dirty = computeDirty();
+    saveBtn.textContent = dirty.length === 0 ? 'No changes' : dirty.length === 1 ? 'Save 1 change' : ('Save ' + dirty.length + ' changes in one tx');
+    saveBtn.disabled = dirty.length === 0;
+  };
+  updateSaveBtn();
+
+  saveBtn.onclick = async () => {
+    errEl.textContent = '';
+    saveBtn.disabled = true; saveBtn.textContent = 'Preparing…';
+    try {
+      const dirty = computeDirty();
+      const encoded = [];
+      for (const c of dirty) {
+        if (c.fn === 'setAddr') {
+          let v = c.raw.trim();
+          if (!v) v = ethers.ZeroAddress;
+          else if (!ethers.isAddress(v)) v = (await resolveRecipient(v)).address;
+          encoded.push(ifc.encodeFunctionData('setAddr', [node, v]));
+        } else if (c.fn === 'setContenthash') {
+          encoded.push(ifc.encodeFunctionData('setContenthash', [node, encodeCH(c.raw)]));
+        } else {
+          encoded.push(ifc.encodeFunctionData('setText', [node, c.key, c.raw]));
+        }
+      }
+      const desc = dirty.length === 1 ? ('Update ' + dirty[0].label) : ('Update ' + dirty.length + ' records');
+      await runTx({
+        label: desc + ' on ' + label + '.btc',
+        build: async (signer) => {
+          if (encoded.length === 1) {
+            // Direct call — saves the multicall delegate-call overhead
+            const sig = ifc.parseTransaction({ data: encoded[0] }).name;
+            const args = ifc.decodeFunctionData(sig, encoded[0]);
+            const r = new ethers.Contract(resolverAddr, RESOLVER_ABI, signer);
+            return r[sig].populateTransaction(...args);
+          }
+          const r = new ethers.Contract(resolverAddr, RESOLVER_ABI, signer);
+          return r.multicall.populateTransaction(encoded);
+        },
+        onSuccess: () => { go('/d/' + label); render(); },
+      });
+    } catch (e) {
+      errEl.textContent = e.message || String(e);
+      updateSaveBtn();
+    }
+  };
+
+  return cont;
+}
+
+//===== Transfer =====
+async function viewTransfer(label) {
+  const cont = h('div');
+  cont.appendChild(h('div', { class:'nav-header' },
+    h('span', { class:'back-link', onclick: () => go('/d/' + label) }, '← Back'),
+    h('span', { class:'mono small' }, 'Transfer ' + label + '.btc'),
+  ));
+  if (!isAuth()) {
+    cont.appendChild(h('div', { class:'card' }, h('p', {}, 'Connect the owning wallet to transfer.')));
+    return cont;
+  }
+  cont.appendChild(h('h1', {}, 'Transfer ', h('strong', {}, label), h('span', { class:'accent' }, '.btc')));
+  cont.appendChild(h('p', { class:'muted', style:'margin-bottom:24px' },
+    'The recipient gets full ownership: NFT, registry, resolver records, and the ability to renew. This is irreversible once signed.'));
+
+  cont.appendChild(h('div', { class:'micro', style:'margin-bottom:4px' }, 'RECIPIENT'));
+  const input = h('input', { type:'text', autocomplete:'off', autocapitalize:'none', placeholder:'0x… or alice.eth or alice.btc' });
+  cont.appendChild(input);
+  cont.appendChild(h('div', { class:'small muted', style:'margin-top:4px' }, 'Plain .btc or .eth names get resolved to addresses automatically.'));
+
+  const review = h('div', { class:'card', style:'display:none;margin-top:16px' });
+  cont.appendChild(review);
+
+  const errEl = h('div', { class:'small error', style:'margin-top:8px' });
+  cont.appendChild(errEl);
+
+  const continueBtn = h('button', { class:'btn btn-primary btn-block', style:'margin-top:16px' }, 'Continue');
+  cont.appendChild(continueBtn);
+
+  continueBtn.onclick = async () => {
+    errEl.textContent = '';
+    try {
+      const r = await resolveRecipient(input.value);
+      if (r.address === state.connectedAddr) throw new Error("That's your own address.");
+      review.innerHTML = '';
+      review.style.display = 'block';
+      review.appendChild(h('div', { class:'micro' }, 'REVIEW'));
+      review.appendChild(h('div', { class:'kv' }, h('div', { class:'label' }, 'from'), h('div', { class:'val mono' }, shortAddr(state.connectedAddr))));
+      review.appendChild(h('div', { class:'kv' }, h('div', { class:'label' }, 'to'), h('div', { class:'val mono' }, r.address)));
+      if (r.source !== 'address') review.appendChild(h('div', { class:'kv' }, h('div', { class:'label' }, 'resolved from'), h('div', { class:'val' }, input.value + ' (' + r.source.toUpperCase() + ')')));
+      if (r.isContract) review.appendChild(h('div', { class:'small', style:'color:var(--warning);margin-top:8px' }, '⚠ Recipient is a smart contract. Make sure it can hold ERC-721 tokens.'));
+      const signBtn = h('button', { class:'btn btn-danger btn-block', style:'margin-top:16px', onclick: async () => {
+        await runTx({
+          label: 'Transfer ' + label + '.btc',
+          build: async (signer) => {
+            const base = new ethers.Contract(BNS.baseRegistrar, BASE_REGISTRAR_ABI, signer);
+            return base.safeTransferFrom.populateTransaction(state.connectedAddr, r.address, tokenIdFor(label));
+          },
+          onSuccess: () => { go('/'); render(); },
+        });
+      } }, 'Sign transfer');
+      review.appendChild(signBtn);
+      continueBtn.style.display = 'none';
+    } catch (e) {
+      errEl.textContent = e.message || String(e);
+    }
+  };
+  return cont;
+}
+
+//===== Renew =====
+async function viewRenew(label) {
+  const cont = h('div');
+  cont.appendChild(h('div', { class:'nav-header' },
+    h('span', { class:'back-link', onclick: () => go('/d/' + label) }, '← Back'),
+    h('span', { class:'mono small' }, 'Renew ' + label + '.btc'),
+  ));
+  if (!isAuth()) {
+    cont.appendChild(h('div', { class:'card' }, h('p', {}, 'Connect a wallet to renew. (Anyone can renew — doesn\'t have to be the owner.)')));
+    return cont;
+  }
+  cont.appendChild(h('h1', {}, 'Renew ', h('strong', {}, label), h('span', { class:'accent' }, '.btc')));
+  cont.appendChild(h('p', { class:'muted', style:'margin-bottom:24px' }, 'Pick how long to extend.'));
+
+  const SECONDS_PER_YEAR = 365 * 24 * 3600;
+  const options = [
+    { years:1, sec: 1*SECONDS_PER_YEAR },
+    { years:2, sec: 2*SECONDS_PER_YEAR },
+    { years:5, sec: 5*SECONDS_PER_YEAR },
+  ];
+  const body = h('div'); cont.appendChild(body);
+  body.appendChild(h('div', { class:'card', style:'text-align:center' }, h('span', { class:'spinner' })));
+
+  const controller = new ethers.Contract(BNS.registrarController, CONTROLLER_ABI, state.readProvider);
+  const base = new ethers.Contract(BNS.baseRegistrar, BASE_REGISTRAR_ABI, state.readProvider);
+  const [expiry, ...fees] = await Promise.all([
+    base.nameExpires(tokenIdFor(label)).catch(() => 0n),
+    ...options.map(o => controller.rentPrice(label, BigInt(o.sec)).catch(() => null)),
+  ]);
+  const currentExpiry = Number(expiry);
+
+  body.innerHTML = '';
+  body.appendChild(h('div', { class:'card raised' },
+    h('div', { class:'micro' }, 'CURRENT EXPIRY'),
+    h('div', {}, currentExpiry ? fmtDate(currentExpiry) + ' UTC' : '—'),
+  ));
+
+  body.appendChild(h('div', { class:'micro', style:'margin:24px 0 8px' }, 'DURATION'));
+
+  let selected = 0;
+  const optEls = options.map((o, i) => {
+    const fee = fees[i];
+    const el = h('div', { class:'card', style:'cursor:pointer;' + (i===selected ? 'border-color:var(--accent);border-width:2px' : '') },
+      h('div', { class:'row' },
+        h('div', { class:'stretch' },
+          h('h2', {}, o.years + ' year' + (o.years === 1 ? '' : 's')),
+          h('div', { class:'small muted', style:'margin-top:2px' },
+            'new expiry · ' + (currentExpiry ? new Date((currentExpiry + o.sec)*1000).toISOString().slice(0,10) : '—')
+          ),
+        ),
+        h('div', { class:'mono', style:'font-size:18px;font-weight:600;color:' + (i===selected ? 'var(--accent)' : 'var(--text)') },
+          fee != null ? ethers.formatEther(fee) + ' ETH' : 'rentPrice failed'
+        ),
+      )
+    );
+    el.onclick = () => {
+      selected = i;
+      optEls.forEach((e, j) => { e.style.cssText = 'cursor:pointer;' + (j===selected ? 'border-color:var(--accent);border-width:2px' : ''); });
+      updateCta();
+    };
+    body.appendChild(el);
+    return el;
+  });
+
+  const cta = h('button', { class:'btn btn-primary btn-block', style:'margin-top:16px' }, '');
+  body.appendChild(cta);
+  const errEl = h('div', { class:'small error', style:'margin-top:8px' });
+  body.appendChild(errEl);
+
+  function updateCta() {
+    const fee = fees[selected];
+    cta.textContent = 'Renew for ' + (fee != null ? ethers.formatEther(fee) : '—') + ' ETH';
+    cta.disabled = fee == null;
+  }
+  updateCta();
+
+  cta.onclick = async () => {
+    errEl.textContent = '';
+    const o = options[selected];
+    const fee = fees[selected];
+    if (!fee) return;
+    const slack = (fee * 101n) / 100n;
+    await runTx({
+      label: 'Renew ' + label + '.btc · +' + o.years + ' year' + (o.years === 1 ? '' : 's'),
+      value: slack,
+      build: async (signer) => {
+        const c = new ethers.Contract(BNS.registrarController, CONTROLLER_ABI, signer);
+        const tx = await c.renew.populateTransaction(label, BigInt(o.sec));
+        return tx;
+      },
+      onSuccess: () => { go('/d/' + label); render(); },
+    });
+  };
+  return cont;
+}
+
+//===== Tx status modal — rendered on top when txState set =====
+function txOverlay() {
+  if (!state.txState) return null;
+  const ts = state.txState;
+  const wrap = h('div', { style:'position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:100' });
+  const card = h('div', { class:'card', style:'max-width:520px;width:100%;background:var(--surface)' });
+  wrap.appendChild(card);
+  const phaseLabel = {
+    building:'PREPARING', signing:'SIGN IN WALLET', pending:'BROADCASTING',
+    confirmed:'CONFIRMED', failed:'FAILED',
+  }[ts.status] ?? '';
+  const phaseDesc = {
+    building:'Pre-estimating gas + fees…',
+    signing:'Open your wallet and approve the transaction.',
+    pending:'Broadcast to the network. Waiting for confirmation…',
+    confirmed:'Transaction included on-chain.',
+    failed:'See details below.',
+  }[ts.status] ?? '';
+  const accent = ts.status === 'confirmed' ? 'var(--success)' : ts.status === 'failed' ? 'var(--danger)' : 'var(--accent)';
+  card.appendChild(h('div', { class:'row' },
+    (ts.status === 'building' || ts.status === 'signing' || ts.status === 'pending')
+      ? h('span', { class:'spinner', style:'width:24px;height:24px' })
+      : h('span', { style:`display:inline-block;width:24px;height:24px;border-radius:12px;background:${accent};color:#fff;text-align:center;line-height:24px;font-weight:700` }, ts.status === 'confirmed' ? '✓' : '!'),
+    h('div', { class:'stretch', style:'margin-left:12px' },
+      h('div', { class:'micro' }, phaseLabel),
+      h('h2', {}, ts.label),
+      h('div', { class:'small muted', style:'margin-top:4px' }, phaseDesc),
+    )
+  ));
+  if (ts.error) {
+    card.appendChild(h('div', { class:'card raised', style:'margin-top:16px;border-color:var(--danger)' },
+      h('div', { class:'micro', style:'color:var(--danger)' }, 'ERROR DETAIL'),
+      h('div', { class:'small', style:'margin-top:4px' }, ts.error),
+    ));
+  }
+  if (ts.hash) {
+    card.appendChild(h('div', { class:'kv', style:'margin-top:16px' },
+      h('div', { class:'label' }, 'tx hash'),
+      h('a', { class:'val mono accent', href:'https://etherscan.io/tx/' + ts.hash, target:'_blank', rel:'noopener' }, shortAddr(ts.hash))
+    ));
+  }
+  if (ts.status === 'confirmed' || ts.status === 'failed') {
+    card.appendChild(h('button', { class:'btn btn-primary btn-block', style:'margin-top:16px', onclick: () => { state.txState = null; render(); } }, 'Close'));
+  }
+  return wrap;
+}
+
+//===== Helpers =====
+async function copyText(s, what) {
+  try { await navigator.clipboard.writeText(s); alert(what + ' copied'); } catch {}
+}
+
+//===== Render =====
+function render() {
+  const route = currentRoute();
+  const root = document.getElementById('app');
+  let view;
+  if (route.name === 'entry')        view = viewEntry();
+  else if (route.name === 'portfolio') view = viewPortfolio(route.wallet);
+  else if (route.name === 'detail')   view = viewDetail(route.label);
+  else if (route.name === 'editAll')  view = viewEditAll(route.label);
+  else if (route.name === 'transfer') view = viewTransfer(route.label);
+  else if (route.name === 'renew')    view = viewRenew(route.label);
+  else                                view = viewEntry();
+
+  // Some views are async (return a Promise<Node>); guard appropriately
+  const apply = (node) => {
+    root.replaceChildren(node);
+    const overlay = txOverlay();
+    if (overlay) root.appendChild(overlay);
+  };
+  if (view instanceof Promise) {
+    root.replaceChildren(h('div', { style:'text-align:center;padding:40px' }, h('span', { class:'spinner' })));
+    view.then(apply);
+  } else {
+    apply(view);
+  }
+}
+
+// Boot
+render();
+</script>
+</body>
+</html>
